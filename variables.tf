@@ -59,11 +59,37 @@ Optional:
         - replica_count (optional)
         - replica_outpost_arns (optional)
         - slots (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     description                 = string
     replication_group_id        = string
+    apply_immediately           = optional(bool)
+    at_rest_encryption_enabled  = optional(string)
+    auth_token                  = optional(string)
+    auth_token_update_strategy  = optional(string)
+    auth_token_wo               = optional(string)
+    auth_token_wo_version       = optional(number)
+    auto_minor_version_upgrade  = optional(string)
+    automatic_failover_enabled  = optional(bool)
+    cluster_mode                = optional(string)
+    data_tiering_enabled        = optional(bool)
+    durability                  = optional(string)
+    engine                      = optional(string)
+    engine_version              = optional(string)
+    final_snapshot_identifier   = optional(string)
+    global_replication_group_id = optional(string)
+    ip_discovery                = optional(string)
+    kms_key_id                  = optional(string)
+    maintenance_window          = optional(string)
+    multi_az_enabled            = optional(bool)
+    network_type                = optional(string)
+    node_type                   = optional(string)
+    notification_topic_arn      = optional(string)
     num_cache_clusters          = optional(number)
     num_node_groups             = optional(number)
     parameter_group_name        = optional(string)
@@ -81,29 +107,7 @@ EOT
     tags                        = optional(map(string))
     tags_all                    = optional(map(string))
     transit_encryption_enabled  = optional(bool)
-    notification_topic_arn      = optional(string)
-    node_type                   = optional(string)
-    network_type                = optional(string)
-    multi_az_enabled            = optional(bool)
-    apply_immediately           = optional(bool)
-    at_rest_encryption_enabled  = optional(string)
-    auth_token                  = optional(string)
-    auth_token_update_strategy  = optional(string)
-    auth_token_wo               = optional(string)
-    auth_token_wo_version       = optional(number)
-    auto_minor_version_upgrade  = optional(string)
-    automatic_failover_enabled  = optional(bool)
     transit_encryption_mode     = optional(string)
-    cluster_mode                = optional(string)
-    durability                  = optional(string)
-    engine                      = optional(string)
-    engine_version              = optional(string)
-    final_snapshot_identifier   = optional(string)
-    global_replication_group_id = optional(string)
-    ip_discovery                = optional(string)
-    kms_key_id                  = optional(string)
-    maintenance_window          = optional(string)
-    data_tiering_enabled        = optional(bool)
     user_group_ids              = optional(set(string))
     log_delivery_configuration = optional(list(object({
       destination      = string
@@ -120,6 +124,11 @@ EOT
       replica_outpost_arns       = optional(list(string))
       slots                      = optional(string)
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -164,11 +173,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.elasticache_replication_groups : (
+        v.snapshot_arns == null || (alltrue([for x in v.snapshot_arns : (!strcontains(x, ","))]))
+      )
+    ])
+    error_message = "all of: must not contain any of: , (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.elasticache_replication_groups : (
         v.snapshot_retention_limit == null || (v.snapshot_retention_limit <= 35)
       )
     ])
     error_message = "must be at most 35"
   }
-  # Note: 24 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 23 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
